@@ -260,7 +260,7 @@
     }
 
     function fitCameraToWindow(initial = false) {
-      if (!modelRadius) return;
+      if (!modelRadius || window.innerWidth < 2 || window.innerHeight < 2) return;
 
       let dir;
       let fitDistance;
@@ -393,6 +393,7 @@
     animate();
 
     window.addEventListener('resize', () => {
+      if (window.innerWidth < 2 || window.innerHeight < 2) return;
       camera.aspect = window.innerWidth / Math.max(window.innerHeight, 1);
       renderer.setSize(window.innerWidth, window.innerHeight);
       fitCameraToWindow(false);
