@@ -14,10 +14,14 @@
     import { GLTFLoader } from './three_js/GLTFLoader.js';
     import { OrbitControls } from './three_js/OrbitControls.js';
 
-    // Tune these if you want more/less margin or zoom range
-    const FIT_PADDING = 1.2;    // >1 adds margin around the model (1.2 = ~83% of window)
-    const MIN_ZOOM_MULT = 0.25; // Closest zoom as a fraction of fit distance
-    const MAX_ZOOM_MULT = 4.0;  // Farthest zoom as a multiple of fit distance
+    const params = new URLSearchParams(window.location.search);
+    const rawModel = (params.get('model') || 'vampire_squid.glb').trim();
+    const safeModel = /^[a-zA-Z0-9._-]+\.glb$/.test(rawModel) ? rawModel : 'vampire_squid.glb';
+    document.title = safeModel.replace(/\.glb$/i, '').replace(/[_-]+/g, ' ');
+
+    const FIT_PADDING = 1.2;
+    const MIN_ZOOM_MULT = 0.25;
+    const MAX_ZOOM_MULT = 4.0;
 
     const scene = new THREE.Scene();
 
@@ -38,6 +42,8 @@
     controls.enableDamping = true;
     controls.enablePan = false;
 
+    const clock = new THREE.Clock();
+    let mixer = null;
     let modelCenter = new THREE.Vector3();
     let modelRadius = 0;
     let lastFitDistance = null;
@@ -80,7 +86,6 @@
         controls.target.copy(modelCenter);
         camera.position.copy(modelCenter).addScaledVector(dir, fitDistance);
       } else {
-        // Keep current orbit angle and relative zoom level when resizing the window
         const offset = camera.position.clone().sub(controls.target);
         const currentDist = offset.length();
         const zoomRatio = currentDist / lastFitDistance;
@@ -100,7 +105,7 @@
     }
 
     const loader = new GLTFLoader();
-    loader.load('./vampire_squid.glb', function (gltf) {
+    loader.load(`./${safeModel}`, function (gltf) {
       const model = gltf.scene;
 
       model.traverse((obj) => {
@@ -110,6 +115,16 @@
       });
 
       scene.add(model);
+
+      console.log('Loaded animations:', gltf.animations.map(a => a.name));
+
+      if (gltf.animations && gltf.animations.length > 0) {
+        mixer = new THREE.AnimationMixer(model);
+        gltf.animations.forEach((clip) => {
+          mixer.clipAction(clip).play();
+        });
+        mixer.update(0);
+      }
 
       const box = new THREE.Box3().setFromObject(model);
       const sphere = box.getBoundingSphere(new THREE.Sphere());
@@ -123,6 +138,8 @@
 
     function animate() {
       requestAnimationFrame(animate);
+      const delta = clock.getDelta();
+      if (mixer) mixer.update(delta);
       controls.update();
       renderer.render(scene, camera);
     }
