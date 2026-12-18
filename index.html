@@ -65,7 +65,8 @@
     const safeModel = /^[a-zA-Z0-9._-]+\.glb$/.test(rawModel) ? rawModel : 'vampire_squid.glb';
     document.title = safeModel.replace(/\.glb$/i, '').replace(/[_-]+/g, ' ');
 
-    const FIT_PADDING = 1.2;
+    const DEFAULT_VIEW_DIR = new THREE.Vector3(-0.35, 0.25, -1).normalize();
+    const FIT_PADDING = 1.15;
     const MIN_ZOOM_MULT = 0.25;
     const MAX_ZOOM_MULT = 4.0;
 
@@ -90,7 +91,8 @@
 
     const clock = new THREE.Clock();
     let mixer = null;
-    let modelCenter = new THREE.Vector3();
+    const modelCenter = new THREE.Vector3();
+    const modelHalfSize = new THREE.Vector3();
     let modelRadius = 0;
     let lastFitDistance = null;
 
@@ -138,32 +140,67 @@
       });
     }
 
-    function getFitDistance(radius) {
+    function computeExactBounds(meshes) {
+      const box = new THREE.Box3();
+      const v = new THREE.Vector3();
+      for (const obj of meshes) {
+        if (obj.isSkinnedMesh && obj.skeleton) {
+          obj.skeleton.update();
+        }
+        const pos = obj.geometry && obj.geometry.attributes && obj.geometry.attributes.position;
+        if (!pos) continue;
+        for (let i = 0; i < pos.count; i++) {
+          if (typeof obj.getVertexPosition === 'function') {
+            obj.getVertexPosition(i, v);
+          } else {
+            v.fromBufferAttribute(pos, i);
+          }
+          v.applyMatrix4(obj.matrixWorld);
+          box.expandByPoint(v);
+        }
+      }
+      return box;
+    }
+
+    function getFitDistance(halfSize, viewDir) {
       const aspect = window.innerWidth / Math.max(window.innerHeight, 1);
       const vFov = THREE.MathUtils.degToRad(camera.fov);
       const hFov = 2 * Math.atan(Math.tan(vFov / 2) * aspect);
 
-      const distV = radius / Math.sin(vFov / 2);
-      const distH = radius / Math.sin(hFov / 2);
+      const worldUp = new THREE.Vector3(0, 1, 0);
+      const right = new THREE.Vector3().crossVectors(worldUp, viewDir);
+      if (right.lengthSq() < 1e-6) right.set(1, 0, 0);
+      right.normalize();
+      const up = new THREE.Vector3().crossVectors(viewDir, right).normalize();
 
-      return Math.max(distV, distH) * FIT_PADDING;
+      const projX = Math.abs(right.x) * halfSize.x + Math.abs(right.y) * halfSize.y + Math.abs(right.z) * halfSize.z;
+      const projY = Math.abs(up.x) * halfSize.x + Math.abs(up.y) * halfSize.y + Math.abs(up.z) * halfSize.z;
+      const projZ = Math.abs(viewDir.x) * halfSize.x + Math.abs(viewDir.y) * halfSize.y + Math.abs(viewDir.z) * halfSize.z;
+
+      const distV = projY / Math.tan(vFov / 2);
+      const distH = projX / Math.tan(hFov / 2);
+
+      return Math.max(distV, distH) * FIT_PADDING + projZ;
     }
 
     function fitCameraToWindow(initial = false) {
       if (!modelRadius) return;
 
-      const fitDistance = getFitDistance(modelRadius);
-
+      let dir;
+      let fitDistance;
       if (initial || !lastFitDistance) {
-        const dir = new THREE.Vector3(-0.35, 0.25, -1).normalize();
+        dir = DEFAULT_VIEW_DIR.clone();
+        fitDistance = getFitDistance(modelHalfSize, dir);
         controls.target.copy(modelCenter);
         camera.position.copy(modelCenter).addScaledVector(dir, fitDistance);
       } else {
         const offset = camera.position.clone().sub(controls.target);
         const currentDist = offset.length();
         const zoomRatio = currentDist / lastFitDistance;
-        const dir = currentDist > 0 ? offset.normalize() : new THREE.Vector3(0, 0, 1);
-        camera.position.copy(controls.target).addScaledVector(dir, fitDistance * zoomRatio);
+        dir = currentDist > 0 ? offset.normalize() : DEFAULT_VIEW_DIR.clone();
+        fitDistance = getFitDistance(modelHalfSize, dir);
+        controls.target.copy(modelCenter);
+        camera.position.copy(modelCenter).addScaledVector(dir, fitDistance * zoomRatio);
       }
 
       controls.minDistance = fitDistance * MIN_ZOOM_MULT;
@@ -235,10 +272,16 @@
         mixer.update(0);
       }
 
-      const box = new THREE.Box3().setFromObject(model);
-      const sphere = box.getBoundingSphere(new THREE.Sphere());
-      modelCenter.copy(sphere.center);
-      modelRadius = sphere.radius || 1;
+      model.updateMatrixWorld(true);
+      const box = computeExactBounds(meshes);
+      if (!box.isEmpty()) {
+        box.getCenter(modelCenter);
+        box.getSize(modelHalfSize).multiplyScalar(0.5);
+      } else {
+        modelCenter.set(0, 0, 0);
+        modelHalfSize.set(0.5, 0.5, 0.5);
+      }
+      modelRadius = modelHalfSize.length() || 1;
 
       fitCameraToWindow(true);
     }, undefined, function (error) {
