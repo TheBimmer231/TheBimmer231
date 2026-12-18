@@ -8,6 +8,22 @@
     html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; }
     canvas { display: block; width: 100%; height: 100%; }
 
+    #polycount {
+      position: fixed;
+      left: 10px;
+      top: 10px;
+      z-index: 10;
+      pointer-events: none;
+      font-family: 'Press Start 2P', monospace;
+      font-size: 9px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #BED819;
+      text-shadow: 0 0 0.4rem #BED819;
+      background: rgba(0, 0, 0, 0.55);
+      padding: 6px 8px;
+    }
+
     #wireframe-btn {
       position: fixed;
       left: 10px;
@@ -37,6 +53,7 @@
   </style>
 </head>
 <body>
+  <div id="polycount"></div>
   <button id="wireframe-btn" type="button" aria-pressed="false">WIRE</button>
   <script type="module">
     import * as THREE from './three_js/three.module.min.js';
@@ -170,6 +187,18 @@
           meshes.push(obj);
         }
       });
+
+      let triCount = 0;
+      for (const obj of meshes) {
+        const geom = obj.geometry;
+        if (geom) {
+          const count = geom.index
+            ? geom.index.count
+            : (geom.attributes.position ? geom.attributes.position.count : 0);
+          triCount += Math.floor(count / 3);
+        }
+      }
+      document.getElementById('polycount').textContent = `TRIS: ${triCount.toLocaleString()}`;
 
       for (const obj of meshes) {
         obj.material = toUnlit(obj.material);
