@@ -155,7 +155,7 @@
       const fitDistance = getFitDistance(modelRadius);
 
       if (initial || !lastFitDistance) {
-        const dir = new THREE.Vector3(0.35, 0.25, 1).normalize();
+        const dir = new THREE.Vector3(-0.35, 0.25, -1).normalize();
         controls.target.copy(modelCenter);
         camera.position.copy(modelCenter).addScaledVector(dir, fitDistance);
       } else {
