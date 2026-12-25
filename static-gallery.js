@@ -12,7 +12,8 @@
     { file: '08_gothic_throne_room_1x.png', title: 'Gothic Throne Room', w: 1398, h: 1570 },
     { file: '09_scifi_crates_lockers_and_furniture_5x.png', title: 'Sci-Fi Crates, Lockers & Furniture', w: 1440, h: 1520 },
     { file: '07_dark_fantasy_ensemble_2x.png', title: 'Dark-Fantasy Character & Creature Ensemble', w: 1728, h: 1536 },
-    { file: '01_dithered_monochrome_portrait_6x.png', title: 'Dithered Monochrome Portrait', w: 768, h: 768 }
+    { file: '01_dithered_monochrome_portrait_6x.png', title: 'Dithered Monochrome Portrait', w: 768, h: 768 },
+    { file: '10_wrecked_vehicles_sheet_3x.png', w: 1320, h: 1143 }
   ];
 
   var GAP = 10;
