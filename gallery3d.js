@@ -8,6 +8,20 @@ const FIT_PADDING = 1.15;
 const MIN_ZOOM_MULT = 0.25;
 const MAX_ZOOM_MULT = 4.0;
 const WORLD_UP = new THREE.Vector3(0, 1, 0);
+const IS_COARSE = Boolean(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+
+function applyOrbitState(card, enabled) {
+  card.orbitEnabled = Boolean(enabled);
+  if (card.controls) card.controls.enabled = card.orbitEnabled;
+  if (card.renderer && card.renderer.domElement) {
+    card.renderer.domElement.style.touchAction = card.orbitEnabled ? 'none' : 'pan-y';
+  }
+  if (card.orbitBtn) {
+    card.orbitBtn.setAttribute('aria-pressed', String(card.orbitEnabled));
+    card.orbitBtn.classList.toggle('active', card.orbitEnabled);
+    card.orbitBtn.textContent = card.orbitEnabled ? 'LOCK' : 'ORBIT';
+  }
+}
 
 const wireframeMaterial = new THREE.MeshBasicMaterial({
   color: 0xffffff,
@@ -140,6 +154,7 @@ function ensureRenderer(card) {
   card.renderer = renderer;
   card.camera = camera;
   card.controls = controls;
+  applyOrbitState(card, card.orbitEnabled);
 
   if (card.loaded) {
     fitCamera(card, true);
@@ -214,6 +229,16 @@ function initStage(stage) {
   stage.appendChild(trisEl);
   stage.appendChild(wireBtn);
 
+  let orbitBtn = null;
+  if (IS_COARSE) {
+    orbitBtn = document.createElement('button');
+    orbitBtn.className = 'm3d-orbit';
+    orbitBtn.type = 'button';
+    orbitBtn.setAttribute('aria-pressed', 'false');
+    orbitBtn.textContent = 'ORBIT';
+    stage.appendChild(orbitBtn);
+  }
+
   const card = {
     stage,
     modelFile: rawModel,
@@ -228,6 +253,8 @@ function initStage(stage) {
     lastFitDistance: null,
     wireframeEnabled: false,
     wireframeOverlays: [],
+    orbitEnabled: !IS_COARSE,
+    orbitBtn,
     width: 0,
     height: 0,
     loaded: false,
@@ -240,6 +267,21 @@ function initStage(stage) {
 
   stage.__m3dCard = card;
   cards.push(card);
+
+  if (orbitBtn) {
+    orbitBtn.addEventListener('pointerdown', (e) => e.stopPropagation());
+    orbitBtn.addEventListener('wheel', (e) => e.stopPropagation());
+    orbitBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const next = !card.orbitEnabled;
+      if (next) {
+        for (let i = 0; i < cards.length; i++) {
+          if (cards[i] !== card && cards[i].orbitEnabled) applyOrbitState(cards[i], false);
+        }
+      }
+      applyOrbitState(card, next);
+    });
+  }
 
   wireBtn.addEventListener('pointerdown', (e) => e.stopPropagation());
   wireBtn.addEventListener('wheel', (e) => e.stopPropagation());
