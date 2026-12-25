@@ -350,6 +350,14 @@ function initStage(stage) {
         card.wireframeOverlays.push(overlay);
       }
 
+      const yawDegAttr = parseFloat(stage.getAttribute('data-yaw') || '');
+      const yawDeg = Number.isFinite(yawDegAttr)
+        ? yawDegAttr
+        : (rawModel === 'base_mesh.glb' ? 180 : 0);
+      if (yawDeg) {
+        model.rotation.y += THREE.MathUtils.degToRad(yawDeg);
+      }
+
       card.scene.add(model);
 
       if (gltf.animations && gltf.animations.length > 0) {
