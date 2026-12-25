@@ -22,7 +22,6 @@
   var ro = null;
   var modalEl = null;
   var modalImg = null;
-  var modalCaption = null;
   var activeIdx = 0;
 
   function injectStyles() {
@@ -116,13 +115,6 @@
       '  gap: 10px;',
       '  max-width: 92vw;',
       '}',
-      '#stg-modal-caption {',
-      '  font-family: "Press Start 2P", monospace;',
-      '  font-size: 11px;',
-      '  color: #DCFF00;',
-      '  letter-spacing: 0.04em;',
-      '  text-align: center;',
-      '}',
       '.stg-mbtn {',
       '  font-family: "Press Start 2P", monospace;',
       '  font-size: 10px;',
@@ -149,9 +141,6 @@
     modalImg.id = 'stg-modal-img';
     modalImg.alt = '';
 
-    modalCaption = document.createElement('div');
-    modalCaption.id = 'stg-modal-caption';
-
     var bar = document.createElement('div');
     bar.id = 'stg-modal-bar';
 
@@ -177,7 +166,6 @@
     bar.appendChild(nextBtn);
     bar.appendChild(closeBtn);
     modalEl.appendChild(modalImg);
-    modalEl.appendChild(modalCaption);
     modalEl.appendChild(bar);
     modalEl.addEventListener('click', function (e) { if (e.target === modalEl) closeModal(); });
     document.body.appendChild(modalEl);
@@ -195,8 +183,7 @@
     activeIdx = (idx + ITEMS.length) % ITEMS.length;
     var item = ITEMS[activeIdx];
     modalImg.src = BASE + item.file;
-    modalImg.alt = item.title;
-    modalCaption.textContent = (activeIdx + 1) + '/' + ITEMS.length + ' — ' + item.title.toUpperCase();
+    modalImg.alt = 'Image ' + (activeIdx + 1);
     modalEl.classList.add('open');
   }
 
@@ -285,12 +272,11 @@
           card.className = 'stg-card';
           card.tabIndex = 0;
           card.setAttribute('role', 'button');
-          card.setAttribute('aria-label', item.title);
+          card.setAttribute('aria-label', 'View image ' + (idx + 1));
 
           var img = document.createElement('img');
           img.src = BASE + item.file;
-          img.alt = item.title;
-          img.title = item.title;
+          img.alt = 'Image ' + (idx + 1);
           img.width = item.w;
           img.height = item.h;
           img.decoding = 'async';
